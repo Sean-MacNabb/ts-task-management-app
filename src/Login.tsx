@@ -1,25 +1,29 @@
-import { useState } from "react";
-import { useAuth } from "./AuthContext";
+import { useAuth0 } from "@auth0/auth0-react";
+import type { AppUser } from "./types";
 
 export default function Login() {
-  const { isAuthenticated, user, login, logout } = useAuth();
+  const { isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const signup = () =>
+    loginWithRedirect({ authorizationParams: { screen_hint: "signup" } });
 
-  function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
-    login(name, email);
-  }
+  const handleLogout = () =>
+    logout({ logoutParams: { returnTo: window.location.origin } });
 
-  if (isAuthenticated && user) {
+  // Narrow Auth0's loose user object down to our own AppUser shape
+  const appUser: AppUser | undefined = user
+    ? { name: user.name, email: user.email, picture: user.picture }
+    : undefined;
+
+  if (isAuthenticated && appUser) {
     return (
       <div className="page login-box">
-        <h1>Welcome, {user.name}</h1>
-        {user.picture && <img src={user.picture} alt="Profile" width={60} />}
-        <p>{user.email}</p>
-        <button className="secondary" onClick={logout}>
+        <h1>Welcome, {appUser.name}</h1>
+        {appUser.picture && (
+          <img src={appUser.picture} alt="Profile" width={60} />
+        )}
+        <p>{appUser.email}</p>
+        <button className="secondary" onClick={handleLogout}>
           Log Out
         </button>
       </div>
@@ -30,25 +34,10 @@ export default function Login() {
     <div className="page login-box">
       <h1>Task Manager</h1>
       <p>Please log in to manage your tasks.</p>
-      <form onSubmit={handleLogin}>
-        <div>
-          <label>Name</label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div>
-          <label>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-        <button type="submit">Log In</button>
-      </form>
+      <button onClick={signup}>Sign Up</button>
+      <button className="secondary" onClick={() => loginWithRedirect()}>
+        Log In
+      </button>
     </div>
   );
 }
